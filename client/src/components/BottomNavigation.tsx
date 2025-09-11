@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Home, MapPin, Clock, User, Search } from "lucide-react";
+import { Home, MapPin, Clock, User, Calculator, Navigation } from "lucide-react";
 import { useLocation } from "wouter";
 
 interface BottomNavigationProps {
@@ -10,8 +10,8 @@ export default function BottomNavigation({ onNavigate }: BottomNavigationProps) 
   const [location] = useLocation();
 
   const navigationItems = [
-    { id: 'home', icon: Home, label: 'Home', path: '/' },
-    { id: 'search', icon: Search, label: 'Search', path: '/search' },
+    { id: 'hub', icon: Home, label: 'Hub', path: '/hub' },
+    { id: 'locations', icon: Navigation, label: 'Locations', path: '/locations' },
     { id: 'track', icon: MapPin, label: 'Track', path: '/track' },
     { id: 'bookings', icon: Clock, label: 'Bookings', path: '/bookings' },
     { id: 'profile', icon: User, label: 'Profile', path: '/profile' },

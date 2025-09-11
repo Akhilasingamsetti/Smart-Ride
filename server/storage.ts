@@ -118,7 +118,8 @@ export class MemStorage implements IStorage {
       id, 
       rating: 5.0, 
       totalRides: 0, 
-      isAvailable: true 
+      isAvailable: true,
+      currentLocation: insertDriver.currentLocation || null 
     };
     this.drivers.set(id, driver);
     return driver;
@@ -154,6 +155,10 @@ export class MemStorage implements IStorage {
     const booking: Booking = { 
       ...insertBooking, 
       id, 
+      status: insertBooking.status || 'pending',
+      actualFare: null,
+      driverId: insertBooking.driverId || null,
+      scheduledTime: insertBooking.scheduledTime || null,
       createdAt: new Date(),
       completedAt: null 
     };

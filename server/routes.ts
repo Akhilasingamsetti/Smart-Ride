@@ -17,7 +17,7 @@ const connections = new Map<string, WebSocketConnection>();
 // Broadcast to specific user types or all users
 function broadcast(message: any, filter?: (conn: WebSocketConnection) => boolean) {
   const messageStr = JSON.stringify(message);
-  for (const [id, conn] of connections) {
+  connections.forEach((conn, id) => {
     if (conn.ws.readyState === WebSocket.OPEN) {
       if (!filter || filter(conn)) {
         conn.ws.send(messageStr);
@@ -25,7 +25,7 @@ function broadcast(message: any, filter?: (conn: WebSocketConnection) => boolean
     } else {
       connections.delete(id);
     }
-  }
+  });
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {

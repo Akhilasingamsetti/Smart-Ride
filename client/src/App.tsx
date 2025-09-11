@@ -1,4 +1,5 @@
 import { Switch, Route, useLocation } from "wouter";
+import { useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -7,18 +8,38 @@ import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
 import NotFound from "@/pages/not-found";
 import HomePage from "@/pages/HomePage";
+import CentralHubPage from "@/pages/CentralHubPage";
 import BookingsPage from "@/pages/BookingsPage";
 import ProfilePage from "@/pages/ProfilePage";
 import StudentLoginPage from "@/pages/StudentLoginPage";
 import DriverLoginPage from "@/pages/DriverLoginPage";
+import TrackingPage from "@/pages/TrackingPage";
+import FarePage from "@/pages/FarePage";
+import LocationPage from "@/pages/LocationPage";
 import BottomNavigation from "@/components/BottomNavigation";
 import ThemeToggle from "@/components/ThemeToggle";
+
+function RedirectToHub() {
+  const [, setLocation] = useLocation();
+  
+  useEffect(() => {
+    setLocation('/hub');
+  }, [setLocation]);
+  
+  return null;
+}
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={HomePage} />
+      <Route path="/hub" component={CentralHubPage} />
+      <Route path="/" component={RedirectToHub} />
+      <Route path="/home" component={HomePage} />
       <Route path="/bookings" component={BookingsPage} />
+      <Route path="/fares" component={FarePage} />
+      <Route path="/track" component={TrackingPage} />
+      <Route path="/tracking/:id" component={TrackingPage} />
+      <Route path="/locations" component={LocationPage} />
       <Route path="/profile" component={ProfilePage} />
       <Route path="/student/login" component={StudentLoginPage} />
       <Route path="/driver/login" component={DriverLoginPage} />
@@ -33,10 +54,19 @@ function Header() {
   
   const getPageTitle = () => {
     switch (location) {
-      case '/': return 'MBU AutoConnect';
+      case '/': return 'MBU AutoConnect Hub';
+      case '/hub': return 'MBU AutoConnect Hub';
+      case '/home': return 'MBU AutoConnect';
       case '/bookings': return 'My Bookings';
+      case '/fares': return 'Fare Calculator';
+      case '/track': return 'Live Tracking';
+      case '/locations': return 'Select Location';
       case '/profile': return 'Profile';
-      default: return 'MBU AutoConnect';
+      case '/student/login': return 'Student Login';
+      case '/driver/login': return 'Driver Login';
+      default: 
+        if (location.startsWith('/tracking/')) return 'Live Tracking';
+        return 'MBU AutoConnect Hub';
     }
   };
 
