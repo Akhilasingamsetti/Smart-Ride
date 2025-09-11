@@ -9,6 +9,8 @@ import NotFound from "@/pages/not-found";
 import HomePage from "@/pages/HomePage";
 import BookingsPage from "@/pages/BookingsPage";
 import ProfilePage from "@/pages/ProfilePage";
+import StudentLoginPage from "@/pages/StudentLoginPage";
+import DriverLoginPage from "@/pages/DriverLoginPage";
 import BottomNavigation from "@/components/BottomNavigation";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -18,6 +20,8 @@ function Router() {
       <Route path="/" component={HomePage} />
       <Route path="/bookings" component={BookingsPage} />
       <Route path="/profile" component={ProfilePage} />
+      <Route path="/student/login" component={StudentLoginPage} />
+      <Route path="/driver/login" component={DriverLoginPage} />
       {/* Fallback to 404 */}
       <Route component={NotFound} />
     </Switch>
@@ -55,21 +59,25 @@ function Header() {
 }
 
 function App() {
+  const [location] = useLocation();
   const [, setLocation] = useLocation();
 
   const handleNavigate = (path: string) => {
     setLocation(path);
   };
 
+  // Check if current page is a login page
+  const isAuthPage = location === "/student/login" || location === "/driver/login";
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <div className="min-h-screen bg-background">
-          <Header />
+          {!isAuthPage && <Header />}
           <main>
             <Router />
           </main>
-          <BottomNavigation onNavigate={handleNavigate} />
+          {!isAuthPage && <BottomNavigation onNavigate={handleNavigate} />}
         </div>
         <Toaster />
       </TooltipProvider>
