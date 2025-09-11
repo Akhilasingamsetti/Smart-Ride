@@ -44,9 +44,11 @@ export default function TrackingPage(props: TrackingPageProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Mock WebSocket connection
+  // Protocol-agnostic WebSocket connection
   useEffect(() => {
-    const ws = new WebSocket(`ws://${window.location.host}/ws`);
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    const ws = new WebSocket(wsUrl);
     
     ws.onopen = () => {
       setWsConnected(true);
