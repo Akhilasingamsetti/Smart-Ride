@@ -10,6 +10,10 @@ export default function AutoDriverCardExample() {
     console.log(`Calling driver: ${id}`);
   };
 
+  const handleTrack = (id: string) => {
+    console.log(`Tracking driver: ${id}`);
+  };
+
   return (
     <div className="max-w-sm">
       <AutoDriverCard
@@ -21,8 +25,13 @@ export default function AutoDriverCardExample() {
         estimatedArrival={5}
         currentLocation="Near Main Gate"
         profileImage={driverImage}
+        distanceKm={0.8}
+        phone="9988776655"
+        languages={["English", "Telugu"]}
+        isTopRated
         onBook={handleBook}
         onCall={handleCall}
+        onTrack={handleTrack}
       />
     </div>
   );

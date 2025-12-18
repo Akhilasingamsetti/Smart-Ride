@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import ThemeToggle from "@/components/ThemeToggle";
+import { useLocation } from "wouter";
 import { 
   User, 
   Phone, 
@@ -22,36 +23,103 @@ import {
   LogOut
 } from "lucide-react";
 
+interface ProfileUser {
+  id: string;
+  name: string;
+  phone?: string;
+  email?: string;
+  userType?: string;
+  studentId?: string;
+  totalRides?: number;
+  avgRating?: number;
+  memberSince?: string;
+  avatarUrl?: string;
+}
+
 export default function ProfilePage() {
+  const [, setLocation] = useLocation();
   const [isEditing, setIsEditing] = useState(false);
   const [notifications, setNotifications] = useState(true);
   const [locationSharing, setLocationSharing] = useState(true);
+  const [userData, setUserData] = useState<ProfileUser | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
 
-  // Mock user data - TODO: Replace with real data
-  const userData = {
-    id: 'user-1',
-    name: 'Priya Sharma',
-    phone: '+91 9876543210',
-    email: 'priya.sharma@mbu.edu.in',
-    studentId: 'MBU2024001',
-    totalRides: 28,
-    avgRating: 4.9,
-    memberSince: 'March 2024',
-  };
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stored = window.sessionStorage.getItem("autoconnect:user");
+    if (!stored) {
+      setUserData(null);
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(stored) as ProfileUser;
+      const enriched: ProfileUser = {
+        ...parsed,
+        studentId: parsed.studentId ?? `MBU-${parsed.id?.slice(0, 6)?.toUpperCase() ?? "USER"}`,
+        memberSince:
+          parsed.memberSince ?? new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" }).format(new Date()),
+        totalRides: parsed.totalRides ?? 0,
+        avgRating: parsed.avgRating ?? 5,
+      };
+      setUserData(enriched);
+    } catch (error) {
+      console.warn("Failed to parse stored user", error);
+      setUserData(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (userData) {
+      setEditName(userData.name ?? "");
+      setEditEmail(userData.email ?? "");
+    } else {
+      setEditName("");
+      setEditEmail("");
+    }
+  }, [userData]);
+
+  const initials = useMemo(() => {
+    if (!userData?.name) return "MB";
+    return userData.name
+      .split(" ")
+      .filter(Boolean)
+      .map((part) => part[0]?.toUpperCase())
+      .join("")
+      .slice(0, 2) || "MB";
+  }, [userData?.name]);
+
+  const totalRides = userData?.totalRides ?? 0;
+  const avgRating = userData?.avgRating ?? 5;
+  const memberSince = userData?.memberSince ?? "Recently Joined";
 
   const handleEditProfile = () => {
-    console.log('Edit profile clicked');
-    setIsEditing(!isEditing);
+    if (!userData) return;
+    setIsEditing((prev) => !prev);
   };
 
   const handleSaveProfile = () => {
-    console.log('Save profile clicked');
+    if (!userData) return;
+    const updated: ProfileUser = {
+      ...userData,
+      name: editName.trim() || userData.name,
+      email: editEmail.trim() || undefined,
+    };
+    setUserData(updated);
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem("autoconnect:user", JSON.stringify(updated));
+    }
     setIsEditing(false);
   };
 
   const handleLogout = () => {
-    console.log('Logout clicked');
-    // TODO: Implement logout logic
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem("autoconnect:user");
+    }
+    setUserData(null);
+    setIsEditing(false);
+    setLocation("/home");
   };
 
   const profileMenuItems = [
@@ -60,6 +128,34 @@ export default function ProfilePage() {
     { icon: Shield, label: 'Privacy & Safety', action: () => console.log('Privacy') },
     { icon: HelpCircle, label: 'Help & Support', action: () => console.log('Help') },
   ];
+
+  if (!userData) {
+    return (
+      <div className="min-h-screen bg-background pb-24 flex items-center justify-center px-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <User className="w-5 h-5 text-primary" />
+              You're signed out
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Log in with your account to manage your profile, ride settings, and support options.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button className="flex-1" onClick={() => setLocation('/student/login')}>
+                Student Login
+              </Button>
+              <Button variant="outline" className="flex-1" onClick={() => setLocation('/driver/login')}>
+                Driver Login
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -89,9 +185,9 @@ export default function ProfilePage() {
           <CardContent>
             <div className="flex items-center gap-4 mb-6">
               <Avatar className="w-20 h-20">
-                <AvatarImage src="" alt={userData.name} />
+                <AvatarImage src={userData.avatarUrl ?? ""} alt={userData.name} />
                 <AvatarFallback className="text-lg">
-                  {userData.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+                  {initials}
                 </AvatarFallback>
               </Avatar>
               
@@ -102,7 +198,8 @@ export default function ProfilePage() {
                       <Label htmlFor="name">Full Name</Label>
                       <Input
                         id="name"
-                        defaultValue={userData.name}
+                        value={editName}
+                        onChange={(event) => setEditName(event.target.value)}
                         data-testid="input-name"
                       />
                     </div>
@@ -111,7 +208,8 @@ export default function ProfilePage() {
                       <Input
                         id="email"
                         type="email"
-                        defaultValue={userData.email}
+                        value={editEmail}
+                        onChange={(event) => setEditEmail(event.target.value)}
                         data-testid="input-email"
                       />
                     </div>
@@ -121,12 +219,12 @@ export default function ProfilePage() {
                     <h2 className="text-xl font-bold text-foreground" data-testid="text-user-name">
                       {userData.name}
                     </h2>
-                    <p className="text-muted-foreground">ID: {userData.studentId}</p>
+                    <p className="text-muted-foreground">ID: {userData.studentId ?? 'MBU-Student'}</p>
                     <div className="flex items-center gap-1 mt-2">
                       <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                      <span className="text-sm font-medium">{userData.avgRating}</span>
+                      <span className="text-sm font-medium">{avgRating.toFixed(1)}</span>
                       <span className="text-sm text-muted-foreground">
-                        • {userData.totalRides} rides
+                        • {totalRides} rides
                       </span>
                     </div>
                   </div>
@@ -135,7 +233,7 @@ export default function ProfilePage() {
               
               <Badge variant="secondary" className="flex items-center gap-1">
                 <Clock className="w-3 h-3" />
-                Since {userData.memberSince}
+                Since {memberSince}
               </Badge>
             </div>
 
@@ -161,14 +259,14 @@ export default function ProfilePage() {
             <div className="flex items-center gap-3">
               <Phone className="w-5 h-5 text-muted-foreground" />
               <div>
-                <p className="font-medium">{userData.phone}</p>
+                <p className="font-medium">{userData.phone ?? 'Add your mobile number'}</p>
                 <p className="text-sm text-muted-foreground">Mobile number</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <Mail className="w-5 h-5 text-muted-foreground" />
               <div>
-                <p className="font-medium">{userData.email}</p>
+                <p className="font-medium">{userData.email ?? 'Add your email address'}</p>
                 <p className="text-sm text-muted-foreground">Email address</p>
               </div>
             </div>

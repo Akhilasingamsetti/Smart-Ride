@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -40,55 +40,79 @@ export default function TrackingPage(props: TrackingPageProps) {
   const effectiveBookingId = bookingId;
   const [isLocationSharingEnabled, setIsLocationSharingEnabled] = useState(false);
   const [currentProgress, setCurrentProgress] = useState(65);
-  const [wsConnected, setWsConnected] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState<"connecting" | "online" | "offline">("connecting");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const reconnectTimeoutRef = useRef<number | null>(null);
 
   // Protocol-agnostic WebSocket connection
   useEffect(() => {
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
-    const ws = new WebSocket(wsUrl);
-    
-    ws.onopen = () => {
-      setWsConnected(true);
-      console.log('WebSocket connected for tracking');
-      
-      // Send auth message
-      ws.send(JSON.stringify({
-        type: 'auth',
-        userId: 'current-user-id',
-        userType: 'student'
-      }));
-    };
+    let ws: WebSocket | null = null;
 
-    ws.onmessage = (event) => {
-      try {
-        const message = JSON.parse(event.data);
-        
-        switch (message.type) {
-          case 'driver_location_updated':
-            // Update driver location on map
-            console.log('Driver location updated:', message.location);
-            break;
-          case 'booking_status_updated':
-            // Refresh booking data
-            queryClient.invalidateQueries({ queryKey: ['/api/bookings', bookingId] });
-            break;
-        }
-      } catch (error) {
-        console.error('WebSocket message error:', error);
+    const cleanup = () => {
+      if (reconnectTimeoutRef.current) {
+        window.clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
+      if (ws && ws.readyState !== WebSocket.CLOSED) {
+        ws.close();
       }
     };
 
-    ws.onclose = () => {
-      setWsConnected(false);
-      console.log('WebSocket disconnected');
+    const connect = () => {
+      cleanup();
+      setConnectionStatus((prev) => (prev === "online" ? prev : "connecting"));
+
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const wsUrl = `${protocol}//${window.location.host}/ws`;
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        setConnectionStatus("online");
+        console.log("WebSocket connected for tracking");
+
+        ws?.send(
+          JSON.stringify({
+            type: "auth",
+            userId: "current-user-id",
+            userType: "student",
+          }),
+        );
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const message = JSON.parse(event.data);
+
+          switch (message.type) {
+            case "driver_location_updated":
+              console.log("Driver location updated:", message.location);
+              break;
+            case "booking_status_updated":
+              queryClient.invalidateQueries({ queryKey: ["/api/bookings", effectiveBookingId] });
+              break;
+          }
+        } catch (error) {
+          console.error("WebSocket message error:", error);
+        }
+      };
+
+      ws.onerror = () => {
+        ws?.close();
+      };
+
+      ws.onclose = () => {
+        setConnectionStatus("offline");
+        console.log("WebSocket disconnected");
+        reconnectTimeoutRef.current = window.setTimeout(connect, 5000);
+      };
     };
+
+    connect();
 
     // Cleanup on component unmount
     return () => {
-      ws.close();
+      cleanup();
     };
   }, [effectiveBookingId, queryClient]);
 
@@ -263,11 +287,39 @@ export default function TrackingPage(props: TrackingPageProps) {
   return (
     <div className="min-h-screen bg-background pb-20">
       {/* Connection Status */}
-      <div className={`sticky top-14 z-40 px-4 py-2 ${wsConnected ? 'bg-chart-2/20' : 'bg-destructive/20'} border-b`}>
+      <div
+        className={`sticky top-14 z-40 px-4 py-2 border-b ${
+          connectionStatus === "online"
+            ? "bg-chart-2/20"
+            : connectionStatus === "offline"
+              ? "bg-destructive/20"
+              : "bg-muted/40"
+        }`}
+      >
         <div className="flex items-center justify-center gap-2 text-sm">
-          <div className={`w-2 h-2 rounded-full ${wsConnected ? 'bg-chart-2 animate-pulse' : 'bg-destructive'}`}></div>
-          <span className={wsConnected ? 'text-chart-2' : 'text-destructive'}>
-            {wsConnected ? 'Live Tracking Active' : 'Connection Lost - Retrying...'}
+          <div
+            className={`w-2 h-2 rounded-full ${
+              connectionStatus === "online"
+                ? "bg-chart-2 animate-pulse"
+                : connectionStatus === "offline"
+                  ? "bg-destructive"
+                  : "bg-muted-foreground"
+            }`}
+          ></div>
+          <span
+            className={
+              connectionStatus === "online"
+                ? "text-chart-2"
+                : connectionStatus === "offline"
+                  ? "text-destructive"
+                  : "text-muted-foreground"
+            }
+          >
+            {connectionStatus === "online"
+              ? "Live tracking active"
+              : connectionStatus === "offline"
+                ? "Connection lost. Reconnecting…"
+                : "Connecting to live tracking…"}
           </span>
         </div>
       </div>

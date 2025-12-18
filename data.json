@@ -1,0 +1,114 @@
+{
+  "users": [
+    {
+      "name": "hareKrishna",
+      "phone": "1234567890",
+      "userType": "student",
+      "id": "9853540d-b8af-42ed-b54d-51e23de25613",
+      "isActive": true
+    },
+    {
+      "name": "hi",
+      "phone": "1234567899",
+      "userType": "driver",
+      "id": "76c52565-f719-4918-87ca-8403fa34ce97",
+      "isActive": true
+    },
+    {
+      "name": "driver",
+      "phone": "0987654321",
+      "userType": "driver",
+      "id": "6cb4ce58-4776-4706-904b-e40dbfa9fdc1",
+      "isActive": true
+    }
+  ],
+  "drivers": [
+    {
+      "userId": "76c52565-f719-4918-87ca-8403fa34ce97",
+      "vehicleNumber": "AP 27 BP 3436",
+      "licenseNumber": "7654321234",
+      "currentLocation": null,
+      "id": "70cba502-322c-44fa-88a2-6d0e9fda22c8",
+      "rating": 5,
+      "totalRides": 0,
+      "isAvailable": true
+    },
+    {
+      "userId": "6cb4ce58-4776-4706-904b-e40dbfa9fdc1",
+      "vehicleNumber": "QW 12 QW 1234",
+      "licenseNumber": "1234567890",
+      "currentLocation": null,
+      "id": "08ede1ec-ca84-4a3f-b925-4d5599fc66ab",
+      "rating": 5,
+      "totalRides": 0,
+      "isAvailable": true
+    }
+  ],
+  "bookings": [
+    {
+      "studentId": "9853540d-b8af-42ed-b54d-51e23de25613",
+      "pickupLocation": "{\"address\":\"Current Location (13.6246, 79.2881)\",\"mode\":\"current\",\"passengers\":1}",
+      "destination": "{\"address\":\"Railway Station\",\"quickShortcutId\":\"942eea5d-1ba2-4923-83fd-e6bf764eaf1b\"}",
+      "estimatedFare": 141,
+      "status": "pending",
+      "scheduledTime": null,
+      "id": "9d865deb-e9cc-424a-926f-8e5415828e5c",
+      "actualFare": null,
+      "driverId": null,
+      "createdAt": "2025-10-31T19:56:44.307Z",
+      "completedAt": null
+    },
+    {
+      "studentId": "9853540d-b8af-42ed-b54d-51e23de25613",
+      "pickupLocation": "{\"address\":\"Current Location (13.6246, 79.2881)\",\"mode\":\"current\",\"passengers\":1}",
+      "destination": "{\"address\":\"Shopping Mall\",\"quickShortcutId\":\"69df4ebe-2ee4-42f7-84d9-dee62250ce5b\"}",
+      "estimatedFare": 217,
+      "status": "pending",
+      "scheduledTime": null,
+      "id": "cbb2e42d-6ca0-4208-87ce-9033c29a1ac8",
+      "actualFare": null,
+      "driverId": null,
+      "createdAt": "2025-10-31T19:57:11.607Z",
+      "completedAt": null
+    },
+    {
+      "studentId": "9853540d-b8af-42ed-b54d-51e23de25613",
+      "pickupLocation": "{\"address\":\"Current Location (13.6245, 79.2881)\",\"mode\":\"current\",\"passengers\":2}",
+      "destination": "{\"address\":\"Railway Station\",\"quickShortcutId\":\"942eea5d-1ba2-4923-83fd-e6bf764eaf1b\"}",
+      "estimatedFare": 194,
+      "status": "pending",
+      "scheduledTime": null,
+      "id": "e6b029f4-78d2-44f2-8ba2-dc592615346c",
+      "actualFare": null,
+      "driverId": null,
+      "createdAt": "2025-11-01T18:51:51.174Z",
+      "completedAt": null
+    }
+  ],
+  "destinations": [
+    {
+      "id": "5de21422-a768-4205-90dc-a2e6f65c5cf6",
+      "name": "Tirupati Temple",
+      "address": "Tirumala, Tirupati, Andhra Pradesh",
+      "location": "{\"lat\":13.6288,\"lng\":79.4192}",
+      "category": "temple",
+      "isPopular": true
+    },
+    {
+      "id": "942eea5d-1ba2-4923-83fd-e6bf764eaf1b",
+      "name": "Railway Station",
+      "address": "Tirupati Railway Station, Tirupati",
+      "location": "{\"lat\":13.6288,\"lng\":79.4192}",
+      "category": "transport",
+      "isPopular": true
+    },
+    {
+      "id": "69df4ebe-2ee4-42f7-84d9-dee62250ce5b",
+      "name": "Shopping Mall",
+      "address": "City Center Mall, Tirupati",
+      "location": "{\"lat\":13.6288,\"lng\":79.4192}",
+      "category": "shopping",
+      "isPopular": true
+    }
+  ]
+}

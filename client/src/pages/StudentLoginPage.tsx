@@ -1,284 +1,147 @@
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
-import { Link } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
-import { Phone, User, BookOpen, ArrowRight } from "lucide-react";
+import { useLocation } from "wouter";
 
-// Form validation schema
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { authenticateUser, MockAuthError } from "@/modules/auth/mockUsers";
+import { Phone, LogIn, GraduationCap } from "lucide-react";
+
 const loginSchema = z.object({
   phone: z
     .string()
+    .trim()
     .min(10, "Phone number must be at least 10 digits")
     .max(15, "Phone number must be less than 15 digits")
     .regex(/^[+]?[0-9\s-()]+$/, "Please enter a valid phone number"),
 });
 
-const registerSchema = loginSchema.extend({
-  name: z
-    .string()
-    .min(2, "Name must be at least 2 characters")
-    .max(50, "Name must be less than 50 characters")
-    .regex(/^[a-zA-Z\s]+$/, "Name can only contain letters and spaces"),
-});
-
-type LoginForm = z.infer<typeof loginSchema>;
-type RegisterForm = z.infer<typeof registerSchema>;
+type LoginInput = z.infer<typeof loginSchema>;
 
 export default function StudentLoginPage() {
-  const [isLoginMode, setIsLoginMode] = useState(true);
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
-  const loginForm = useForm<LoginForm>({
+  const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      phone: "",
-    },
-  });
-
-  const registerForm = useForm<RegisterForm>({
-    resolver: zodResolver(registerSchema),
-    defaultValues: {
-      phone: "",
-      name: "",
-    },
+    defaultValues: { phone: "" },
   });
 
   const loginMutation = useMutation({
-    mutationFn: async (data: LoginForm) => {
-      const response = await apiRequest("POST", "/api/auth/login", {
-        phone: data.phone,
-      });
-      return response.json();
+    mutationFn: async (values: LoginInput) => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return authenticateUser(values.phone, "student");
     },
-    onSuccess: (data) => {
+    onSuccess: (user) => {
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem("autoconnect:user", JSON.stringify(user));
+      }
       toast({
-        title: "Login Successful",
-        description: `Welcome back, ${data.user.name}!`,
+        title: "Welcome back!",
+        description: `Hi ${user.name}, taking you to the hub…`,
       });
-      // In a real app, store user session and redirect to dashboard
-      console.log("User logged in:", data.user);
+      setLocation("/hub");
     },
     onError: (error: Error) => {
+      if (error instanceof MockAuthError) {
+        if (error.code === "WRONG_PORTAL") {
+          toast({
+            title: "Wrong portal",
+            description: "This phone belongs to a driver. Please use the driver login.",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        toast({
+          title: "Login failed",
+          description: "We couldn't find that phone number. Create an account first.",
+          variant: "destructive",
+        });
+        return;
+      }
+
       toast({
-        title: "Login Failed",
-        description: error.message.includes("404") 
-          ? "Phone number not found. Please register first." 
-          : "Unable to login. Please try again.",
+        title: "Login failed",
+        description: "Something went wrong. Please try again.",
         variant: "destructive",
       });
     },
   });
 
-  const registerMutation = useMutation({
-    mutationFn: async (data: RegisterForm) => {
-      const response = await apiRequest("POST", "/api/auth/register", {
-        ...data,
-        userType: "student",
-      });
-      return response.json();
-    },
-    onSuccess: (data) => {
-      toast({
-        title: "Registration Successful",
-        description: `Welcome to MBU AutoConnect, ${data.user.name}!`,
-      });
-      // Auto-login after successful registration
-      setIsLoginMode(true);
-      loginForm.setValue("phone", data.user.phone);
-      console.log("User registered:", data.user);
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Registration Failed",
-        description: error.message.includes("400") 
-          ? "Phone number already exists. Please login instead." 
-          : "Unable to register. Please try again.",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const onLoginSubmit = (data: LoginForm) => {
-    loginMutation.mutate(data);
-  };
-
-  const onRegisterSubmit = (data: RegisterForm) => {
-    registerMutation.mutate(data);
-  };
-
-  const toggleMode = () => {
-    setIsLoginMode(!isLoginMode);
-    loginForm.reset();
-    registerForm.reset();
-  };
+  const onSubmit = (values: LoginInput) => loginMutation.mutate(values);
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-6">
-        {/* Header Section */}
-        <div className="text-center space-y-2">
-          <div className="flex justify-center">
-            <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center">
-              <BookOpen className="w-8 h-8 text-primary-foreground" />
-            </div>
+    <div className="min-h-screen bg-gradient-to-b from-primary/10 via-background to-background flex items-center justify-center px-6 py-12">
+      <div className="w-full max-w-md">
+        <div className="mb-6 text-center space-y-2">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md">
+            <GraduationCap className="h-7 w-7" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground">MBU AutoConnect</h1>
-          <p className="text-muted-foreground">Student Portal</p>
+          <h1 className="text-3xl font-semibold text-foreground">Student Sign In</h1>
+          <p className="text-sm text-muted-foreground">Book rides, track trips, and manage your campus commute.</p>
         </div>
 
-        {/* Login/Register Card */}
-        <Card data-testid="card-student-auth">
+        <Card className="shadow-lg border-border/60" data-testid="card-student-login">
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl">
-              {isLoginMode ? "Welcome Back" : "Join MBU AutoConnect"}
-            </CardTitle>
-            <CardDescription>
-              {isLoginMode 
-                ? "Sign in to book your auto rides" 
-                : "Create your student account to get started"}
-            </CardDescription>
+            <CardTitle className="text-2xl">Welcome back</CardTitle>
+            <CardDescription>Enter your registered mobile number to continue.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {isLoginMode ? (
-              <Form {...loginForm}>
-                <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
-                  <FormField
-                    control={loginForm.control}
-                    name="phone"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Phone Number</FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <Phone className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                            <Input
-                              {...field}
-                              type="tel"
-                              placeholder="Enter your phone number"
-                              className="pl-10"
-                              data-testid="input-phone"
-                            />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <Button 
-                    type="submit" 
-                    className="w-full" 
-                    disabled={loginMutation.isPending}
-                    data-testid="button-login"
-                  >
-                    {loginMutation.isPending ? "Signing In..." : "Sign In"}
-                    {!loginMutation.isPending && <ArrowRight className="w-4 h-4 ml-2" />}
-                  </Button>
-                </form>
-              </Form>
-            ) : (
-              <Form {...registerForm}>
-                <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
-                  <FormField
-                    control={registerForm.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Full Name</FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <User className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                            <Input
-                              {...field}
-                              placeholder="Enter your full name"
-                              className="pl-10"
-                              data-testid="input-name"
-                            />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+          <CardContent>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+                <FormField
+                  control={form.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Phone Number</FormLabel>
+                      <FormControl>
+                        <div className="relative">
+                          <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                          <Input
+                            {...field}
+                            type="tel"
+                            inputMode="tel"
+                            autoComplete="tel"
+                            placeholder="Enter your phone number"
+                            className="pl-10"
+                            data-testid="input-student-phone"
+                          />
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-                  <FormField
-                    control={registerForm.control}
-                    name="phone"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Phone Number</FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <Phone className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                            <Input
-                              {...field}
-                              type="tel"
-                              placeholder="Enter your phone number"
-                              className="pl-10"
-                              data-testid="input-phone"
-                            />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <Button 
-                    type="submit" 
-                    className="w-full" 
-                    disabled={registerMutation.isPending}
-                    data-testid="button-register"
-                  >
-                    {registerMutation.isPending ? "Creating Account..." : "Create Account"}
-                    {!registerMutation.isPending && <ArrowRight className="w-4 h-4 ml-2" />}
-                  </Button>
-                </form>
-              </Form>
-            )}
-
-            {/* Toggle between login and register */}
-            <div className="text-center pt-4 border-t">
-              <p className="text-sm text-muted-foreground">
-                {isLoginMode ? "Don't have an account?" : "Already have an account?"}
-                <Button 
-                  variant="ghost" 
-                  onClick={toggleMode} 
-                  className="ml-1 p-0 h-auto font-medium text-primary hover:underline"
-                  data-testid="button-toggle-mode"
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={loginMutation.isPending}
+                  data-testid="button-student-login"
                 >
-                  {isLoginMode ? "Sign up here" : "Sign in here"}
+                  {loginMutation.isPending ? "Signing in…" : "Sign In"}
+                  <LogIn className="ml-2 h-4 w-4" />
                 </Button>
-              </p>
+              </form>
+            </Form>
+
+            <div className="mt-6 flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">New to AutoConnect?</span>
+              <Button variant="link" onClick={() => setLocation("/student/register")}>Create account</Button>
             </div>
           </CardContent>
         </Card>
 
-        {/* Driver Login Link */}
-        <div className="text-center">
-          <p className="text-sm text-muted-foreground mb-2">Are you a driver?</p>
-          <Link href="/driver/login">
-            <Button variant="outline" data-testid="link-driver-login">
-              Driver Login
-              <ArrowRight className="w-4 h-4 ml-2" />
-            </Button>
-          </Link>
-        </div>
-
-        {/* Help Text */}
-        <div className="bg-muted/50 p-4 rounded-md text-center">
-          <p className="text-xs text-muted-foreground">
-            Need help? Contact MBU IT Support at <br />
-            <span className="font-medium">support@mbu.edu</span>
-          </p>
+        <div className="mt-4 text-center text-sm text-muted-foreground">
+          <span>Are you a driver partner?</span>{" "}
+          <Button variant="link" onClick={() => setLocation("/driver/login")}>Go to driver login</Button>
         </div>
       </div>
     </div>

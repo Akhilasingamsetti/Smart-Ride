@@ -12,20 +12,30 @@ import CentralHubPage from "@/pages/CentralHubPage";
 import BookingsPage from "@/pages/BookingsPage";
 import ProfilePage from "@/pages/ProfilePage";
 import StudentLoginPage from "@/pages/StudentLoginPage";
+import StudentRegisterPage from "@/pages/StudentRegisterPage";
 import DriverLoginPage from "@/pages/DriverLoginPage";
+import DriverRegisterPage from "@/pages/DriverRegisterPage";
 import TrackingPage from "@/pages/TrackingPage";
 import FarePage from "@/pages/FarePage";
 import LocationPage from "@/pages/LocationPage";
 import BottomNavigation from "@/components/BottomNavigation";
 import ThemeToggle from "@/components/ThemeToggle";
+import DriverDashboardPage from "@/pages/driver/DriverDashboardPage";
+import DriverRideHistoryPage from "@/pages/driver/DriverRideHistoryPage";
+import DriverProfilePage from "@/pages/driver/DriverProfilePage";
+import DriverEarningsPage from "@/pages/driver/DriverEarningsPage";
+import DriverRideRequestsPage from "@/pages/driver/DriverRideRequestsPage";
+import DriverNotificationsPage from "@/pages/driver/DriverNotificationsPage";
+import DriverSettingsPage from "@/pages/driver/DriverSettingsPage";
+import DriverSupportPage from "@/pages/driver/DriverSupportPage";
 
-function RedirectToHub() {
+function RedirectToDriverDashboard() {
   const [, setLocation] = useLocation();
-  
+
   useEffect(() => {
-    setLocation('/hub');
+    setLocation("/driver/dashboard");
   }, [setLocation]);
-  
+
   return null;
 }
 
@@ -33,7 +43,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/hub" component={CentralHubPage} />
-      <Route path="/" component={RedirectToHub} />
+      <Route path="/" component={HomePage} />
       <Route path="/home" component={HomePage} />
       <Route path="/bookings" component={BookingsPage} />
       <Route path="/fares" component={FarePage} />
@@ -42,7 +52,18 @@ function Router() {
       <Route path="/locations" component={LocationPage} />
       <Route path="/profile" component={ProfilePage} />
       <Route path="/student/login" component={StudentLoginPage} />
+      <Route path="/student/register" component={StudentRegisterPage} />
       <Route path="/driver/login" component={DriverLoginPage} />
+      <Route path="/driver/register" component={DriverRegisterPage} />
+      <Route path="/driver/dashboard" component={DriverDashboardPage} />
+      <Route path="/driver/rides" component={DriverRideHistoryPage} />
+      <Route path="/driver/profile" component={DriverProfilePage} />
+      <Route path="/driver/earnings" component={DriverEarningsPage} />
+      <Route path="/driver/ride-requests" component={DriverRideRequestsPage} />
+      <Route path="/driver/notifications" component={DriverNotificationsPage} />
+      <Route path="/driver/settings" component={DriverSettingsPage} />
+      <Route path="/driver/support" component={DriverSupportPage} />
+      <Route path="/driver" component={RedirectToDriverDashboard} />
       {/* Fallback to 404 */}
       <Route component={NotFound} />
     </Switch>
@@ -54,19 +75,21 @@ function Header() {
   
   const getPageTitle = () => {
     switch (location) {
-      case '/': return 'MBU AutoConnect Hub';
-      case '/hub': return 'MBU AutoConnect Hub';
-      case '/home': return 'MBU AutoConnect';
+      case '/':
+      case '/home': return 'MBU SmartRide';
+      case '/hub': return 'MBU Smart Ride';
       case '/bookings': return 'My Bookings';
       case '/fares': return 'Fare Calculator';
       case '/track': return 'Live Tracking';
       case '/locations': return 'Select Location';
       case '/profile': return 'Profile';
       case '/student/login': return 'Student Login';
+      case '/student/register': return 'Student Sign Up';
       case '/driver/login': return 'Driver Login';
+      case '/driver/register': return 'Driver Sign Up';
       default: 
         if (location.startsWith('/tracking/')) return 'Live Tracking';
-        return 'MBU AutoConnect Hub';
+        return 'MBU AutoConnectHub';
     }
   };
 
@@ -97,17 +120,28 @@ function App() {
   };
 
   // Check if current page is a login page
-  const isAuthPage = location === "/student/login" || location === "/driver/login";
+  const authPages = new Set([
+    "/student/login",
+    "/student/register",
+    "/driver/login",
+    "/driver/register",
+  ]);
+
+  const isAuthPage = authPages.has(location);
+  const isDriverModule = location.startsWith("/driver/");
+  const isMarketingPage = location === "/" || location === "/home";
 
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <div className="min-h-screen bg-background">
-          {!isAuthPage && <Header />}
+          {!isAuthPage && !isDriverModule && !isMarketingPage && <Header />}
           <main>
             <Router />
           </main>
-          {!isAuthPage && <BottomNavigation onNavigate={handleNavigate} />}
+          {!isAuthPage && !isDriverModule && !isMarketingPage && (
+            <BottomNavigation onNavigate={handleNavigate} />
+          )}
         </div>
         <Toaster />
       </TooltipProvider>

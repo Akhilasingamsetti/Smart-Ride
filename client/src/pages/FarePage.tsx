@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -57,6 +58,7 @@ export default function FarePage() {
   const [passengers, setPassengers] = useState(1);
   const [selectedTime, setSelectedTime] = useState("now");
   const [fareEstimate, setFareEstimate] = useState<FareEstimate | null>(null);
+  const [, setLocation] = useLocation();
 
   // Fetch destinations for route selection
   const { data: destinations } = useQuery({
@@ -309,7 +311,11 @@ export default function FarePage() {
                       </div>
                     </div>
 
-                    <Button className="w-full" data-testid="button-book-ride">
+                    <Button
+                      className="w-full"
+                      data-testid="button-book-ride"
+                      onClick={() => setLocation("/bookings")}
+                    >
                       Book This Ride
                     </Button>
                   </div>
